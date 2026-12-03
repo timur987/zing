@@ -1,0 +1,28 @@
+[project]
+name = "zing"
+version = "0.1.0"
+description = "Friendly Customer Support bot"
+readme = "README.md"
+authors = [
+    { name = "Timur Gogolev", email = "timurns@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "langchain>=1.5.2",
+    "langchain-openai>=1.8.5",
+    "pydantic-settings>=2.16.4",
+]
+
+[project.scripts]
+zing = "zing.cli.customer:main"
+# zing-support = "zing.cli.support:main" # to be used later
+# zing-backend = "zing.backend.app:main" # to be used later as well
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
