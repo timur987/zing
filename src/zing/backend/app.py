@@ -1,10 +1,14 @@
 import json
+import logging
 import uuid
 
 import uvicorn
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
 from zing.settings import Settings
+
+logger = logging.getLogger("zing.backend")
+WORKER_ID = str(uuid.uuid4())[:8]
 
 app = FastAPI()
 
@@ -35,7 +39,10 @@ async def notify_support(session_id: str, msg: str):
 @app.websocket("/ws/customer")
 async def websocket_customer_endpoint(ws: WebSocket):
     await ws.accept()
+
     session_id = str(uuid.uuid4())[:4]
+    logger.info("worker %s: /ws/customer accepted, session=%s", WORKER_ID, session_id)
+
     clients[session_id] = ws
     client_messages[session_id] = []
 
@@ -56,6 +63,7 @@ async def websocket_customer_endpoint(ws: WebSocket):
 async def websockets_support_endpoint(ws: WebSocket):
     global support_ws
     await ws.accept()
+    logger.info(f"worker {WORKER_ID}: /ws/support accepted")
 
     support_ws = ws
     try:
@@ -73,7 +81,7 @@ async def websockets_support_endpoint(ws: WebSocket):
             if target_ws:
                 await target_ws.send_text(f"support> {data['text']}")
             else:
-                await ws.send_text("[Invalid of closed session {session_id}]")
+                await ws.send_text(f"[Invalid or closed session {session_id}]")
     except WebSocketDisconnect:
         pass
     finally:
@@ -88,6 +96,10 @@ async def health() -> dict[str, str]:
 
 def main() -> None:
     settings = Settings()
+    logging.basicConfig(level=logging.INFO)
+    logger.info(
+        f"Backend worker {WORKER_ID} starting on {settings.backend_host}:{settings.backend_port}"
+    )
     uvicorn.run(
         "zing.backend.app:app",
         host=settings.backend_host,

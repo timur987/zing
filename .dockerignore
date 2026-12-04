@@ -1,0 +1,14 @@
+.env
+.venv
+.git
+.gitignore
+__pycache__
+*.pyc
+.ruff_cache
+.pytest_cache
+docs
+evals
+tests
+scripts
+
+# Note, README.md should not be listed, it's needed
