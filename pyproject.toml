@@ -11,12 +11,16 @@ dependencies = [
     "langchain>=1.5.2",
     "langchain-openai>=1.8.5",
     "pydantic-settings>=2.16.4",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.34",
+    "websockets>=15",
+    "prompt-toolkit>=3.0.53",
 ]
 
 [project.scripts]
 zing = "zing.cli.customer:main"
-# zing-support = "zing.cli.support:main" # to be used later
-# zing-backend = "zing.backend.app:main" # to be used later as well
+zing-support = "zing.cli.support:main"
+zing-backend = "zing.backend.app:main"
 
 [build-system]
 requires = ["uv_build>=0.13.6,<0.14.0"]
