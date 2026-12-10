@@ -16,12 +16,14 @@ dependencies = [
     "websockets>=15",
     "prompt-toolkit>=3.0.53",
     "aio-pika>=10.2.3",
+    "dotenv>=0.9.9",
 ]
 
 [project.scripts]
-zing = "zing.cli.customer:main"
-zing-support = "zing.cli.support:main"
-zing-backend = "zing.backend.app:main"
+zing-cli-customer = "zing.cli.customer:main"
+zing-cli-support = "zing.cli.support:main"
+zing-worker-client = "zing.cli.customer_app:main"
+zing-worker-support = "zing.cli.support_app:main"
 
 [build-system]
 requires = ["uv_build>=0.13.6,<0.14.0"]

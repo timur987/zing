@@ -1,17 +1,12 @@
-"""Customer-facing terminal client."""
-
 from __future__ import annotations
 
-# import sys
 import asyncio
 
 from zing.cli.utils import websockets_loop
+from zing.settings import Settings
 
 # from zing.agent.session import ChatSession
 # from zing.llm import get_chat_model
-from zing.settings import Settings
-
-# BANNER = "Welcome to Zing, friendly support assistant. /reset clears history, /quit exits."
 
 
 def print_initial_prompt():
@@ -22,7 +17,10 @@ async def run() -> None:
     settings = Settings()
     uri = f"{settings.backend_ws_base_url}{settings.backend_customer_path}"
 
-    await websockets_loop(uri, print_initial_prompt, "customer")
+    try:
+        await websockets_loop(uri, print_initial_prompt, "customer")
+    except ConnectionRefusedError as exc:
+        print(f"Service is not accessible. Please try again later.\n{exc}")
 
     # Parts for chatting with LLM, comment them for now
     # session = ChatSession(

@@ -16,7 +16,12 @@ async def run() -> None:
     settings = Settings()
     uri = f"{settings.backend_ws_base_url}{settings.backend_support_path}"
 
-    await websockets_loop(uri, print_initial_prompt, "support")
+    try:
+        await websockets_loop(uri, print_initial_prompt, "support")
+    except ConnectionRefusedError as exc:
+        print(
+            f"Worker is not accessible. Please contact an IT dept. representative.\n{exc}"
+        )
 
 
 def main() -> None:

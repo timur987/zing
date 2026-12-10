@@ -1,5 +1,0 @@
-services:
-  customer-backend:
-    volumes: ["./src:/app/src"]
-  support-backend:
-    volumes: ["./src:/app/src"]
