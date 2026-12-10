@@ -44,10 +44,8 @@ class SupportWorker(BaseWorker):
                             routing_key=f"support.{customer_session_id}",
                         )
 
-                    # TODO: Continue from here <--------
                     print(f"received message: {message}")  # TODO: Remove
 
-                    # TODO: Make sure that we get session_id (customer's session) from the message
                     await self.publish(
                         message=message,
                         routing_key=f"customer.{message.customer_session_id}",
@@ -82,8 +80,7 @@ class SupportWorker(BaseWorker):
         message = self._parse_message(payload)
 
         if routing_key == "to_support":
-            # requeue the message
-            await self._deliver_newcomer(message)  # TODO: implement
+            await self._deliver_newcomer(message)
             return
 
         if message.support_session_id in self._active_connections:
@@ -126,6 +123,7 @@ class SupportWorker(BaseWorker):
 
     async def _deliver_newcomer(self, message: ChatMessage) -> None:
         if self._active_connections:
-            ws = random.choice(list(self._active_connections.values()))
-            if ws:
-                ws.send_text(message.model_dump_json())
+            session_id = random.choice(list(self._active_connections.keys()))
+            await self._safe_send(
+                session_id=session_id, payload=message.model_dump_json()
+            )
