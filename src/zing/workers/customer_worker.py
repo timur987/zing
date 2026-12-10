@@ -18,8 +18,8 @@ class CustomerWorker(BaseWorker):
         @self.app.websocket("/ws/customer")
         async def websockets_customer_endpoint(ws: WebSocket):
             await ws.accept()
-            session_id = str(uuid.uuid4())[:10]
-            self._active_connections[session_id] = ws
+            customer_session_id = str(uuid.uuid4())[:10]
+            self._active_connections[customer_session_id] = ws
             # Declare queue for receiving incoming messages for customers
 
             try:
@@ -27,20 +27,30 @@ class CustomerWorker(BaseWorker):
                     message = await ws.receive_text()
                     print(f"received message: {message}")  # TODO: Remove
 
-                    if self._recipients.get(session_id, False):
+                    if self._recipients.get(customer_session_id, False):
                         # Routing is not set yet
                         await self.broker.publish_newcomer(
-                            json=json.dumps({"session_id": session_id, "text": message})
+                            json=json.dumps(
+                                {
+                                    "customer_session_id": customer_session_id,
+                                    "text": message,
+                                }
+                            )
                         )
                     else:
                         await self.broker.publish(
                             json=json.dumps(
-                                {"session_id": session_id, "text": message}
+                                {
+                                    "customer_session_id": customer_session_id,
+                                    "text": message,
+                                }
                             ),
-                            recipient=f"support.{session_id}",
+                            recipient=f"support.{customer_session_id}",
                         )
             except WebSocketDisconnect as exc:
-                print(f"Session {session_id} disconnected ({exc})")  # TODO: Remove
+                print(
+                    f"Session {customer_session_id} disconnected ({exc})"
+                )  # TODO: Remove
             finally:
                 print("Disconnected")  # TODO: Remove
 
@@ -76,10 +86,10 @@ class CustomerWorker(BaseWorker):
                 return
 
             tasks = []
-            for session_id in session_ids:
-                ws = self._active_connections.get(session_id)
+            for customer_session_id in session_ids:
+                ws = self._active_connections.get(customer_session_id)
                 if ws:
-                    tasks.append(self._safe_send(ws, session_id, payload))
+                    tasks.append(self._safe_send(ws, customer_session_id, payload))
 
             if tasks:
                 await asyncio.gather(*tasks)
