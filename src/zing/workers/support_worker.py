@@ -1,9 +1,9 @@
-import asyncio
 import uuid
 
 from fastapi import WebSocket, WebSocketDisconnect
 
 from zing.broker.base_broker import BaseBroker
+from zing.schemas.messages import ChatMessage
 from zing.settings import Settings
 from zing.workers.base_worker import BaseWorker
 
@@ -21,17 +21,16 @@ class SupportWorker(BaseWorker):
 
             try:
                 while True:
-                    message = await ws.receive_text()
+                    received = await ws.receive_text()
+                    message = ChatMessage.model_validate_json(received)
                     # TODO: Continue from here <--------
                     print(f"received message: {message}")  # TODO: Remove
 
                     # TODO: Make sure that we get session_id (customer's session) from the message
-                    # await self.broker.publish(
-                    #     json=json.dumps(
-                    #         {"session_id": support_session_id, "text": message}
-                    #     ),
-                    #     recipient=self._recipients.get(support_session_id),
-                    # )
+                    await self.publish(
+                        message=message,
+                        routing_key=f"customer.{message.customer_session_id}",
+                    )
             except WebSocketDisconnect as exc:
                 print(
                     f"Session {support_session_id} disconnected ({exc})"
@@ -51,14 +50,15 @@ class SupportWorker(BaseWorker):
             routing_key="to_support",
         )
         # Declare support's worker queue
-        await self.broker.declare_queue(f"support_{self.worker_id}")
+        await self.broker.declare_queue(self.consumer_queue)
 
     @property
     def consumer_queue(self) -> str:
         return f"support_{self.worker_id}"
 
-    def schedule_consumption(self) -> None:
-        """Run consuming from customer queue"""
-        self._consumer_task = asyncio.create_task(
-            None  # TODO: fix me
+    async def _on_message(self, payload: str) -> None:
+        message = self._parse_message(payload)
+        await self._safe_send(
+            session_id=message.support_session_id,
+            payload=message.model_dump_json(),
         )
