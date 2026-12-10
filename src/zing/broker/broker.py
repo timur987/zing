@@ -34,9 +34,6 @@ class RabbitMQBroker(BaseBroker):
         """Process incoming messages"""
         await self._queue.consume(callback)
 
-    def get_routing_key(self, session_id: str):
-        return f"session.{session_id}"
-
     async def declare_queue(self, queue_name: str):
         return await self._channel.declare_queue(queue_name, durable=True)
 
@@ -45,11 +42,11 @@ class RabbitMQBroker(BaseBroker):
         queue = await self._channel.get_queue(queue_name, ensure=True)
         await queue.bind(exchange=self._exchange, routing_key=routing_key)
 
-    async def unbind_queue(self, session_id: str):
+    async def unbind_queue(self, routing_key: str):
         await self._channel.queue_unbind(
             queue=self._queue_name,
             exchange=self._settings.exchange_name,
-            routing_key=self.get_routing_key(session_id),
+            routing_key=routing_key,
         )
 
     async def publish_newcomer(self, *, json: str):
