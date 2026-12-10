@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import asyncio
 
 from zing.cli.utils import websockets_loop
@@ -14,11 +15,15 @@ def print_initial_prompt():
 
 
 async def run() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--user-id", type=str, default="user123")
+    args, _ = parser.parse_known_args()
+    user_id = args.user_id
     settings = Settings()
     uri = f"{settings.backend_ws_base_url}{settings.backend_customer_path}"
 
     try:
-        await websockets_loop(uri, print_initial_prompt, "customer")
+        await websockets_loop(uri, print_initial_prompt, "customer", user_id)
     except ConnectionRefusedError as exc:
         print(f"Service is not accessible. Please try again later.\n{exc}")
 

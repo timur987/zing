@@ -13,7 +13,9 @@ async def receive_messages(ws):
         print("\r[Disconnected from server]")
 
 
-async def send_messages(ws, role: str, session: PromptSession):
+async def send_messages(
+    ws, role: str, session: PromptSession, user_id: str | None = None
+):
     try:
         while True:
             try:
@@ -32,7 +34,13 @@ async def send_messages(ws, role: str, session: PromptSession):
 
                 session_id, text = message.split(":", 1)
                 await ws.send(
-                    json.dumps({"session_id": session_id.strip(), "text": text.strip()})
+                    json.dumps(
+                        {
+                            "user_id": user_id,
+                            "customer_session_id": session_id.strip(),
+                            "text": text.strip(),
+                        }
+                    )
                 )
             else:
                 await ws.send(message)
@@ -40,13 +48,15 @@ async def send_messages(ws, role: str, session: PromptSession):
         print("\r[Disconnected from server]")
 
 
-async def websockets_loop(uri: str, initial_callback: callable, role: str):
+async def websockets_loop(
+    uri: str, initial_callback: callable, role: str, user_id: str | None = None
+):
     session = PromptSession()
     async with websockets.connect(uri) as ws:
         initial_callback()
         tasks = [
             asyncio.create_task(receive_messages(ws)),
-            asyncio.create_task(send_messages(ws, role, session)),
+            asyncio.create_task(send_messages(ws, role, session, user_id)),
         ]
         _, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
         for t in pending:

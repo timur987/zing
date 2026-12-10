@@ -10,7 +10,11 @@
       "envFile": "${workspaceFolder}/.env",
       "python": "${workspaceFolder}/.venv/bin/python",
       "console": "integratedTerminal",
-      "justMyCode": false
+      "justMyCode": false,
+      "args": [
+        "--user-id",
+        "${input:customer-userId}"
+      ]
     },
     {
       "name": "Support CLI",
