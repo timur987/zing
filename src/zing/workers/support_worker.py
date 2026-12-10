@@ -43,6 +43,16 @@ class SupportWorker(BaseWorker):
         async def health() -> dict[str, str]:
             return {"status": "ok"}
 
+    async def declare_topology(self) -> None:
+        # Declare newcomers queue
+        await self.broker.declare_queue(self.settings.newcomers_queue)
+        await self.broker.bind_queue(
+            queue_name=self.settings.newcomers_queue,
+            routing_key="to_support",
+        )
+        # Declare support's worker queue
+        await self.broker.declare_queue(f"support_{self.worker_id}")
+
     @property
     def consumer_queue(self) -> str:
         return f"support_{self.worker_id}"

@@ -14,8 +14,7 @@ def create_app() -> FastAPI:
     args, _ = parser.parse_known_args()
     worker_id = args.worker_id
     settings = Settings()
-    queue_name = f"customer_{worker_id}"
-    broker = RabbitMQBroker(settings=settings, queue_name=queue_name)
+    broker = RabbitMQBroker(settings=settings)
     worker = CustomerWorker(
         broker=broker,
         settings=settings,

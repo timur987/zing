@@ -1,29 +1,39 @@
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
+
+# Consumer callback receives a decoded payload from a message
+MessageCallback = Callable[[str], Awaitable[None]]
 
 
 class BaseBroker(ABC):
     @abstractmethod
-    async def connect(self):
-        pass
-
-    async def close(self):
-        pass  # TODO: implement graceful connection closing
-        # if self.connection:
-        # 		await self.connection.close()
+    async def connect(self) -> None:
+        """Connect to a message Broker"""
 
     @abstractmethod
-    async def declare_queue(self, queue_name: str):
+    async def close(self) -> None:
+        """Gracefully close a message Broken connection"""
+
+    @abstractmethod
+    async def declare_queue(self, queue_name: str) -> None:
         """Ensure the queue exists and ready to be used"""
 
     @abstractmethod
-    async def consume(self, callback: Callable):
+    async def bind_queue(self, *, queue_name: str, routing_key: str) -> None:
+        """Bind a queue to a specific routing"""
+
+    @abstractmethod
+    async def unbind_queue(self, *, queue_name: str, routing_key: str) -> None:
+        """Unbind a queue from a specific routing"""
+
+    @abstractmethod
+    async def publish(self, *, json: str, routing_key: str) -> None:
+        """Publish message from a user, with properly set routing"""
+
+    @abstractmethod
+    async def consume(self, *, queue_name: str, callback: MessageCallback) -> None:
         """Process incoming messages"""
 
     @abstractmethod
-    async def publish_newcomer(self, *, json: str):
-        """Publish message from a new user, when routing is not set yet"""
-
-    @abstractmethod
-    async def publish(self, *, json: str, recipient: str):
-        """Publish message from a user, with properly set routing"""
+    async def stop_consumption(self, queue_name: str) -> None:
+        """Stop processing of incoming messages"""

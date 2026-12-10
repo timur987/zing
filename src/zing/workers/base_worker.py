@@ -20,12 +20,16 @@ class BaseWorker(ABC):
     @asynccontextmanager
     async def _lifespan(self, app: FastAPI):
         await self.broker.connect()
-
+        await self.declare_topology()
         self.schedule_consumption()
 
         yield
 
         await self.tear_down()
+
+    @abstractmethod
+    async def declare_topology(self) -> None:
+        """Declare queues and bindings before consumption"""
 
     @abstractmethod
     def schedule_consumption(self) -> None:
