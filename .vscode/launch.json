@@ -83,5 +83,11 @@
       "description": "Support Worker's default ID",
       "default": "BBB"
     },
+    {
+      "id": "customer-userId",
+      "type": "promptString",
+      "description": "Support Worker's default ID",
+      "default": "BBB"
+    }
   ]
 }

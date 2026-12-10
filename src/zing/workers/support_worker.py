@@ -1,3 +1,4 @@
+import random
 import uuid
 
 from fastapi import WebSocket, WebSocketDisconnect
@@ -11,6 +12,10 @@ from zing.workers.base_worker import BaseWorker
 class SupportWorker(BaseWorker):
     def __init__(self, *, broker: BaseBroker, settings: Settings, worker_id: str):
         super().__init__(broker=broker, settings=settings, worker_id=worker_id)
+        # Every support websocket can manage more than one customer
+        # Dict: Support Session ID => Set of Customer Session IDs
+        self._support_sessions: dict[str, set[str]] = {}
+        self._newcomers_consumption = False
 
     def _register_routes(self) -> None:
         @self.app.websocket("/ws/support")
@@ -18,11 +23,27 @@ class SupportWorker(BaseWorker):
             await ws.accept()
             support_session_id = str(uuid.uuid4())[:12]
             self._active_connections[support_session_id] = ws
+            self._support_sessions[support_session_id] = set()
+
+            if len(self._active_connections) > 0:
+                # Turn on consumption from newcomers queue
+                await self._start_consuming_newcomers_queue()
 
             try:
                 while True:
                     received = await ws.receive_text()
                     message = ChatMessage.model_validate_json(received)
+                    message.support_session_id = support_session_id
+
+                    customer_session_id = message.customer_session_id
+                    owned = self._support_sessions[support_session_id]
+                    if customer_session_id not in owned:
+                        owned.add(customer_session_id)
+                        await self.broker.bind_queue(
+                            queue_name=self.consumer_queue,
+                            routing_key=f"support.{customer_session_id}",
+                        )
+
                     # TODO: Continue from here <--------
                     print(f"received message: {message}")  # TODO: Remove
 
@@ -37,6 +58,7 @@ class SupportWorker(BaseWorker):
                 )  # TODO: Remove
             finally:
                 print("Disconnected")  # TODO: Remove
+                await self._break_support_session(support_session_id)
 
         @self.app.get("/health")
         async def health() -> dict[str, str]:
@@ -56,9 +78,54 @@ class SupportWorker(BaseWorker):
     def consumer_queue(self) -> str:
         return f"support_{self.worker_id}"
 
-    async def _on_message(self, payload: str) -> None:
+    async def _on_message(self, payload: str, routing_key: str | None) -> None:
         message = self._parse_message(payload)
-        await self._safe_send(
-            session_id=message.support_session_id,
-            payload=message.model_dump_json(),
+
+        if routing_key == "to_support":
+            # requeue the message
+            await self._deliver_newcomer(message)  # TODO: implement
+            return
+
+        if message.support_session_id in self._active_connections:
+            await self._safe_send(
+                session_id=message.support_session_id,
+                payload=message.model_dump_json(),
+            )
+        else:  # Requeue the message for missing operator
+            message.support_session_id = None
+            await self.publish(message=message, routing_key="to_support")
+
+    async def _break_support_session(self, session_id: str) -> None:
+        """Finish operator's session, unbind every routing key used."""
+        for customer_session_id in self._support_sessions.pop(session_id, set()):
+            await self.broker.unbind_queue(
+                queue_name=self.consumer_queue,
+                routing_key=f"support.{customer_session_id}",
+            )
+        self._active_connections.pop(session_id, None)
+
+        if not self._active_connections:
+            await self._stop_newcomers_consumption()
+
+    async def _start_consuming_newcomers_queue(self) -> None:
+        if self._newcomers_consumption:
+            return
+
+        self._newcomers_consumption = True
+        await self._consume(
+            queue_name=self.settings.newcomers_queue,
+            callback=self._on_message,
         )
+
+    async def _stop_newcomers_consumption(self) -> None:
+        if not self._newcomers_consumption:
+            return
+
+        self._newcomers_consumption = False
+        await self.broker.stop_consumption(self.settings.newcomers_queue)
+
+    async def _deliver_newcomer(self, message: ChatMessage) -> None:
+        if self._active_connections:
+            ws = random.choice(list(self._active_connections.values()))
+            if ws:
+                ws.send_text(message.model_dump_json())

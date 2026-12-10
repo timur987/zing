@@ -71,7 +71,7 @@ class RabbitMQBroker(BaseBroker):
 
         async def _handle(message: aio_pika.abc.AbstractIncomingMessage) -> None:
             async with message.process(requeue=False, ignore_processed=True):
-                await callback(message.body.decode())
+                await callback(message.body.decode(), message.routing_key)
 
         # Store consumer tag
         self._consumers[queue_name] = await queue.consume(_handle)

@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, WebSocket
 
@@ -38,16 +38,23 @@ class BaseWorker(ABC):
 
     # _safe_send is used for both Customer and Support workers, that's why session_id is a generic parameter
     # For Customer Worker customer_session_id will be used and respectively support_session_id for Support Worker
-    async def _safe_send(self, *, session_id: str, payload: str) -> None:
+    async def _safe_send(self, *, session_id: str, payload: str) -> bool:
         ws = self._active_connections.get(session_id, None)
         if ws is None:
-            return
+            # Recipient's WebSocket is missing
+            print(
+                f"No websocket for session {session_id} found\nPayload will be ignored:\n{payload}"
+            )  # TODO: Remove
+            # Ignore this undelivered message for the current state of the project.
+            # Down the road this message might be stored in PostgreSQL.
+            return False
 
-        try:
+        # TODO: Add error handling
+        with suppress(Exception):
             await ws.send_text(payload)
-        except Exception:  # noqa: BLE001
-            # TODO: Use a less general exception
-            self._active_connections.pop(session_id, None)
+            return True
+
+        return False
 
     async def _consume(self, *, queue_name: str, callback: MessageCallback) -> None:
         await self.broker.consume(queue_name=queue_name, callback=callback)
@@ -74,5 +81,5 @@ class BaseWorker(ABC):
         """The name of queue to consume from"""
 
     @abstractmethod
-    async def _on_message(self, payload: str) -> None:
+    async def _on_message(self, payload: str, routing_key: str | None) -> None:
         """Process the incoming message"""

@@ -6,4 +6,3 @@ class ChatMessage(BaseModel):
     customer_session_id: str
     text: str
     support_session_id: str | None = None
-    subscribed: bool | None = None

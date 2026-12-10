@@ -43,7 +43,14 @@ async def send_messages(
                     )
                 )
             else:
-                await ws.send(message)
+                await ws.send(
+                    json.dumps(
+                        {
+                            "user_id": user_id,
+                            "text": message.strip(),
+                        }
+                    )
+                )
     except websockets.ConnectionClosed:
         print("\r[Disconnected from server]")
 

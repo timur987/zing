@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Awaitable, Callable
 
 # Consumer callback receives a decoded payload from a message
-MessageCallback = Callable[[str], Awaitable[None]]
+MessageCallback = Callable[[str, str | None], Awaitable[None]]
 
 
 class BaseBroker(ABC):
