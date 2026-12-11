@@ -1,10 +1,11 @@
 import json
 import uuid
 
+from aio_pika.exceptions import PublishError
 from fastapi import WebSocket, WebSocketDisconnect
 
 from zing.broker.base_broker import BaseBroker
-from zing.schemas.messages import ChatMessage
+from zing.schemas.messages import ChatMessage, TerminalMessage
 from zing.schemas.sessions import SessionState
 from zing.settings import Settings
 from zing.workers.base_worker import BaseWorker
@@ -116,4 +117,50 @@ class CustomerWorker(BaseWorker):
     async def _drop_customer(
         self, support_session_id: str, customer_session_id: str
     ) -> None:
-        pass  # TODO: Figure out whether it's applicable
+        """
+        Drop support operator session, to let customer sessions to be
+        carried on by the next operator
+        """
+        session = self._sessions.get(customer_session_id)
+        if session is None:
+            return
+
+        session.support_session_id = None
+        self.logger.warning(
+            'Support route for customer session %s is gone, falling back to "to_support"',
+            customer_session_id,
+        )
+
+    async def _notify_counterpart(self, message: ChatMessage, routing_key: str) -> None:
+        if routing_key == "to_support":
+            # Re-queue messages sent to a particular support operator only
+            return
+
+        notice = TerminalMessage(
+            user_id=message.user_id,
+            text="** Support operator is switched. We will get back to you shortly. Sorry for the inconvenience. **",
+            customer_session_id=message.customer_session_id,
+        )
+        await self._safe_send(
+            session_id=message.customer_session_id,
+            payload=notice.model_dump_json(),
+        )
+
+    async def _maybe_requeue(self, message: ChatMessage, routing_key: str) -> None:
+        """Re-queue a message from conversation with a missing support operator"""
+
+        if routing_key == "to_support":
+            # Re-queue messages sent to a particular support operator only
+            return
+
+        message.support_session_id = None
+        try:
+            await self.broker.publish(
+                json=message.model_dump_json(),
+                routing_key="to_support",
+            )
+        except PublishError:
+            self.logger.warning(
+                "Could not requeue session %s",
+                message.customer_session_id,
+            )

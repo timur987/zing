@@ -4,7 +4,7 @@ import uuid
 from fastapi import WebSocket, WebSocketDisconnect
 
 from zing.broker.base_broker import BaseBroker
-from zing.schemas.messages import ChatMessage
+from zing.schemas.messages import ChatMessage, TerminalMessage
 from zing.settings import Settings
 from zing.workers.base_worker import BaseWorker
 
@@ -141,3 +141,22 @@ class SupportWorker(BaseWorker):
             queue_name=self.consumer_queue,
             routing_key=f"support.{customer_session_id}",
         )
+
+    async def _notify_counterpart(self, message: ChatMessage, routing_key: str) -> None:
+        notice = TerminalMessage(
+            user_id=message.user_id,
+            text=f"** Customer {message.user_id} (session: {message.customer_session_id}) disconnected **",
+            customer_session_id=message.customer_session_id,
+        )
+        await self._safe_send(
+            session_id=message.support_session_id,
+            payload=notice.model_dump_json(),
+        )
+        self.logger.warning(
+            "Incoming communication for customer %s (session %s) has no route and therefore was dropped",
+            message.user_id,
+            message.customer_session_id,
+        )
+
+    async def _maybe_requeue(self, message: ChatMessage, routing_key: str) -> None:
+        pass  # Nothing to do in Support Worker class

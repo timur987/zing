@@ -9,7 +9,7 @@ from fastapi import FastAPI, WebSocket
 from pamqp.commands import Basic
 
 from zing.broker.base_broker import BaseBroker, MessageCallback
-from zing.schemas.messages import ChatMessage, TerminalMessage
+from zing.schemas.messages import ChatMessage
 from zing.settings import Settings
 
 NO_ROUTE_CODE = 312
@@ -57,20 +57,9 @@ class BaseWorker(ABC):
                 message.support_session_id,
                 message.customer_session_id,
             )
-            notice = TerminalMessage(
-                user_id=message.user_id,
-                text=f"** Customer {message.user_id} (session: {message.customer_session_id}) disconnected **",
-                customer_session_id=message.customer_session_id,
-            )
-            await self._safe_send(
-                session_id=message.support_session_id,
-                payload=notice.model_dump_json(),
-            )
-            self.logger.warning(
-                "Incoming communication for customer %s (session %s) has no route and therefore was dropped",
-                message.user_id,
-                message.customer_session_id,
-            )
+
+            await self._notify_counterpart(message, routing_key)
+            await self._maybe_requeue(message, routing_key)
 
     # _safe_send is used for both Customer and Support workers, that's why session_id is a generic parameter
     # For Customer Worker customer_session_id will be used and respectively support_session_id for Support Worker
@@ -144,3 +133,11 @@ class BaseWorker(ABC):
         self, support_session_id: str, customer_session_id: str
     ) -> None:
         """Tidy up on attepmt of sending a message to disconnected customer by support operator"""
+
+    @abstractmethod
+    async def _notify_counterpart(self, message: ChatMessage, routing_key: str) -> None:
+        """Tell the counterpart about a dropped session on another end"""
+
+    @abstractmethod
+    async def _maybe_requeue(self, message: ChatMessage, routing_key: str) -> None:
+        """Requeue the message from a customer"""
