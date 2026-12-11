@@ -19,18 +19,18 @@ class BaseWorker(ABC):
     log_name: str
 
     def __init__(self, *, broker: BaseBroker, settings: Settings, worker_id: str):
-        self.worker_id = worker_id
-        self.broker = broker
-        self.settings = settings
+        self._worker_id = worker_id
+        self._broker = broker
+        self._settings = settings
         self._active_connections: dict[str, WebSocket] = {}
-        self.logger = self._configure_logger()
+        self._logger = self._configure_logger()
 
         self.app = FastAPI(lifespan=self._lifespan)
         self._register_routes()
 
     @asynccontextmanager
     async def _lifespan(self, app: FastAPI):
-        await self.broker.connect()
+        await self._broker.connect()
         await self.declare_topology()
         await self.schedule_consumption()
 
@@ -43,7 +43,7 @@ class BaseWorker(ABC):
 
     async def publish(self, message: ChatMessage, routing_key: str) -> None:
         try:
-            await self.broker.publish(
+            await self._broker.publish(
                 json=message.model_dump_json(), routing_key=routing_key
             )
         except PublishError as exc:
@@ -66,7 +66,7 @@ class BaseWorker(ABC):
     async def _safe_send(self, *, session_id: str, payload: str) -> bool:
         ws = self._active_connections.get(session_id, None)
         if ws is None:
-            self.logger.warning(
+            self._logger.warning(
                 "No websocket for session %s found\nPayload ignored.",
                 session_id,
             )
@@ -82,23 +82,23 @@ class BaseWorker(ABC):
         return False
 
     async def _consume(self, *, queue_name: str, callback: MessageCallback) -> None:
-        await self.broker.consume(queue_name=queue_name, callback=callback)
+        await self._broker.consume(queue_name=queue_name, callback=callback)
 
     async def schedule_consumption(self) -> None:
         await self._consume(queue_name=self.consumer_queue, callback=self._on_message)
 
     async def tear_down(self) -> None:
-        await self.broker.close()
+        await self._broker.close()
 
     def _configure_logger(self) -> logging.Logger:
-        logger = getLogger(f"zing.worker.{self.log_name}.{self.worker_id}")
-        logger.setLevel(self.settings.logger_level)
+        logger = getLogger(f"zing.worker.{self.log_name}.{self._worker_id}")
+        logger.setLevel(self._settings.logger_level)
         logger.propagate = False
         if not logger.handlers:
-            log_dir = self.settings.log_dir
+            log_dir = self._settings.log_dir
             log_dir.mkdir(parents=True, exist_ok=True)
             handler = RotatingFileHandler(
-                filename=log_dir / f"{self.log_name}_{self.worker_id}.log",
+                filename=log_dir / f"{self.log_name}_{self._worker_id}.log",
                 maxBytes=5 * 1024 * 1024,  # 5 MB
                 backupCount=3,
                 encoding="utf-8",

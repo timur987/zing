@@ -41,7 +41,7 @@ class SupportWorker(BaseWorker):
                     owned = self._support_sessions[support_session_id]
                     if customer_session_id not in owned:
                         owned.add(customer_session_id)
-                        await self.broker.bind_queue(
+                        await self._broker.bind_queue(
                             queue_name=self.consumer_queue,
                             routing_key=f"support.{customer_session_id}",
                         )
@@ -51,7 +51,7 @@ class SupportWorker(BaseWorker):
                         routing_key=f"customer.{message.customer_session_id}",
                     )
             except WebSocketDisconnect as exc:
-                self.logger.info(
+                self._logger.info(
                     "Session %s disconnected (%s)",
                     support_session_id,
                     exc,
@@ -65,17 +65,17 @@ class SupportWorker(BaseWorker):
 
     async def declare_topology(self) -> None:
         # Declare newcomers queue
-        await self.broker.declare_queue(self.settings.newcomers_queue)
-        await self.broker.bind_queue(
-            queue_name=self.settings.newcomers_queue,
+        await self._broker.declare_queue(self._settings.newcomers_queue)
+        await self._broker.bind_queue(
+            queue_name=self._settings.newcomers_queue,
             routing_key="to_support",
         )
         # Declare support's worker queue
-        await self.broker.declare_queue(self.consumer_queue)
+        await self._broker.declare_queue(self.consumer_queue)
 
     @property
     def consumer_queue(self) -> str:
-        return f"support_{self.worker_id}"
+        return f"support_{self._worker_id}"
 
     async def _on_message(self, payload: str, routing_key: str | None) -> None:
         message = self._parse_message(payload)
@@ -96,7 +96,7 @@ class SupportWorker(BaseWorker):
     async def _break_support_session(self, session_id: str) -> None:
         """Finish operator's session, unbind every routing key used."""
         for customer_session_id in self._support_sessions.pop(session_id, set()):
-            await self.broker.unbind_queue(
+            await self._broker.unbind_queue(
                 queue_name=self.consumer_queue,
                 routing_key=f"support.{customer_session_id}",
             )
@@ -105,7 +105,7 @@ class SupportWorker(BaseWorker):
         if not self._active_connections:
             await self._stop_newcomers_consumption()
 
-        self.logger.info("Session %s is wiped", session_id)
+        self._logger.info("Session %s is wiped", session_id)
 
     async def _start_consuming_newcomers_queue(self) -> None:
         if self._newcomers_consumption:
@@ -113,7 +113,7 @@ class SupportWorker(BaseWorker):
 
         self._newcomers_consumption = True
         await self._consume(
-            queue_name=self.settings.newcomers_queue,
+            queue_name=self._settings.newcomers_queue,
             callback=self._on_message,
         )
 
@@ -122,7 +122,7 @@ class SupportWorker(BaseWorker):
             return
 
         self._newcomers_consumption = False
-        await self.broker.stop_consumption(self.settings.newcomers_queue)
+        await self._broker.stop_consumption(self._settings.newcomers_queue)
 
     async def _deliver_newcomer(self, message: ChatMessage) -> None:
         if self._active_connections:
@@ -137,7 +137,7 @@ class SupportWorker(BaseWorker):
         self._support_sessions.get(support_session_id, set()).discard(
             customer_session_id
         )
-        await self.broker.unbind_queue(
+        await self._broker.unbind_queue(
             queue_name=self.consumer_queue,
             routing_key=f"support.{customer_session_id}",
         )
@@ -152,7 +152,7 @@ class SupportWorker(BaseWorker):
             session_id=message.support_session_id,
             payload=notice.model_dump_json(),
         )
-        self.logger.warning(
+        self._logger.warning(
             "Incoming communication for customer %s (session %s) has no route and therefore was dropped",
             message.user_id,
             message.customer_session_id,

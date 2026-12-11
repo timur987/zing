@@ -26,7 +26,7 @@ class CustomerWorker(BaseWorker):
 
             # Bind queue
             self._active_connections[customer_session_id] = ws
-            await self.broker.bind_queue(
+            await self._broker.bind_queue(
                 queue_name=self.consumer_queue,
                 routing_key=f"customer.{customer_session_id}",
             )
@@ -53,7 +53,7 @@ class CustomerWorker(BaseWorker):
                         routing_key=routing_key,
                     )
             except WebSocketDisconnect as exc:
-                self.logger.info(
+                self._logger.info(
                     "Session %s disconnected (%s)",
                     customer_session_id,
                     exc,
@@ -67,11 +67,11 @@ class CustomerWorker(BaseWorker):
 
     async def declare_topology(self) -> None:
         # Declare customer's worker queue
-        await self.broker.declare_queue(self.consumer_queue)
+        await self._broker.declare_queue(self.consumer_queue)
 
     @property
     def consumer_queue(self) -> str:
-        return f"customer_{self.worker_id}"
+        return f"customer_{self._worker_id}"
 
     async def _on_message(self, payload: str, routing_key: str | None) -> None:
         message = self._parse_message(payload)
@@ -107,12 +107,12 @@ class CustomerWorker(BaseWorker):
         if not had_session and not had_connection:
             return  # already torn down
 
-        await self.broker.unbind_queue(
+        await self._broker.unbind_queue(
             queue_name=self.consumer_queue,
             routing_key=f"customer.{customer_session_id}",
         )
 
-        self.logger.info("Session %s is wiped", customer_session_id)
+        self._logger.info("Session %s is wiped", customer_session_id)
 
     async def _drop_customer(
         self, support_session_id: str, customer_session_id: str
@@ -126,7 +126,7 @@ class CustomerWorker(BaseWorker):
             return
 
         session.support_session_id = None
-        self.logger.warning(
+        self._logger.warning(
             'Support route for customer session %s is gone, falling back to "to_support"',
             customer_session_id,
         )
@@ -155,12 +155,12 @@ class CustomerWorker(BaseWorker):
 
         message.support_session_id = None
         try:
-            await self.broker.publish(
+            await self._broker.publish(
                 json=message.model_dump_json(),
                 routing_key="to_support",
             )
         except PublishError:
-            self.logger.warning(
+            self._logger.warning(
                 "Could not requeue session %s",
                 message.customer_session_id,
             )
