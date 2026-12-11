@@ -54,3 +54,7 @@ uv run zing-cli-support --user-id support123 --port 8764
 ## Production
 
 For production please use containers.
+
+## Miscellaneous
+
+At the commit 5712b56 the project did not have any subject domain.
