@@ -10,9 +10,12 @@ from zing.workers.support_worker import SupportWorker
 
 def create_app() -> FastAPI:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--worker-id", type=str, default="BBB")
+    parser.add_argument("--worker-id", type=str, required=True)
     args, _ = parser.parse_known_args()
-    worker_id = args.worker_id
+    return _build_app(worker_id=args.worker_id)
+
+
+def _build_app(*, worker_id: str) -> FastAPI:
     settings = Settings()
     broker = RabbitMQBroker(settings=settings)
     worker = SupportWorker(
@@ -25,9 +28,13 @@ def create_app() -> FastAPI:
 
 def main() -> None:
     settings = Settings()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--worker-id", type=str, required=True)
+    parser.add_argument("--port", type=int, default=settings.backend_port)
+    args, _ = parser.parse_known_args()
+
     uvicorn.run(
-        "zing.cli.support_app:create_app",
-        factory=True,
+        _build_app(worker_id=args.worker_id),
         host=settings.backend_host,
-        port=settings.backend_port,
+        port=args.port,
     )

@@ -22,7 +22,7 @@ dependencies = [
 [project.scripts]
 zing-cli-customer = "zing.cli.customer:main"
 zing-cli-support = "zing.cli.support:main"
-zing-worker-client = "zing.cli.customer_app:main"
+zing-worker-customer = "zing.cli.customer_app:main"
 zing-worker-support = "zing.cli.support_app:main"
 
 [build-system]

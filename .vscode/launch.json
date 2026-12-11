@@ -13,7 +13,9 @@
       "justMyCode": false,
       "args": [
         "--user-id",
-        "${input:customer-userId}"
+        "${input:customer-userId}",
+        "--port",
+        "${input:customer-port}"
       ]
     },
     {
@@ -25,22 +27,24 @@
       "envFile": "${workspaceFolder}/.env",
       "python": "${workspaceFolder}/.venv/bin/python",
       "console": "integratedTerminal",
-      "justMyCode": false
+      "justMyCode": false,
+      "args": [
+        "--user-id",
+        "${input:support-userId}",
+        "--port",
+        "${input:support-port}"
+      ]
     },
     {
       "name": "Customer Worker",
       "type": "debugpy",
       "request": "launch",
-      "module": "uvicorn",
+      "program": "${workspaceFolder}/.venv/bin/zing-worker-customer",
       "args": [
-        "zing.cli.customer_app:create_app",
-        "--factory",
-        "--host",
-        "127.0.0.1",
-        "--port",
-        "8765",
         "--worker-id",
-        "${input:customer-workerId}"
+        "${input:customer-workerId}",
+        "--port",
+        "${input:customer-port}"
       ],
       "cwd": "${workspaceFolder}",
       "envFile": "${workspaceFolder}/.env",
@@ -52,16 +56,12 @@
       "name": "Support Worker",
       "type": "debugpy",
       "request": "launch",
-      "module": "uvicorn",
+      "program": "${workspaceFolder}/.venv/bin/zing-worker-support",
       "args": [
-        "zing.cli.support_app:create_app",
-        "--factory",
-        "--host",
-        "127.0.0.1",
-        "--port",
-        "8765",
         "--worker-id",
-        "${input:support-workerId}"
+        "${input:support-workerId}",
+        "--port",
+        "${input:support-port}"
       ],
       "cwd": "${workspaceFolder}",
       "envFile": "${workspaceFolder}/.env",
@@ -87,7 +87,25 @@
       "id": "customer-userId",
       "type": "promptString",
       "description": "Support Worker's default ID",
-      "default": "BBB"
+      "default": "user123"
+    },
+    {
+      "id": "support-userId",
+      "type": "promptString",
+      "description": "Support Worker's default ID",
+      "default": "support123"
+    },
+    {
+      "id": "support-port",
+      "type": "promptString",
+      "description": "Support Worker's WebSocket port",
+      "default": "8764"
+    },
+    {
+      "id": "customer-port",
+      "type": "promptString",
+      "description": "Customer Worker's WebSocket port",
+      "default": "8765"
     }
   ]
 }
