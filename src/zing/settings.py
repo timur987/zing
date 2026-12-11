@@ -26,7 +26,9 @@ class Settings(BaseSettings):
     log_dir: Path = Path(__file__).resolve().parent.parent.parent / "logs"
     logger_level: int = logging.INFO
 
-    model_config = SettingsConfigDict(env_file=".env", env_prefix="ZING_")
+    model_config = SettingsConfigDict(
+        env_file=".env", env_prefix="ZING_", extra="ignore"
+    )
 
     @property
     def amqp_url(self):
