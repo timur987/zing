@@ -39,7 +39,8 @@ services:
     volumes:
       - "./src:/app/src"
       - "./logs:/app/logs"
-    expose: ["8765"]
+    ports:
+      - "8765:8765"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/health')"]
       interval: 10s
@@ -64,14 +65,15 @@ services:
     volumes:
       - "./src:/app/src"
       - "./logs:/app/logs"
-    expose: ["8765"]
+    ports:
+      - "8764:8764"
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8764/health')"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 10s
-    command: ["zing-worker-support", "--worker-id", "BBB"]
+    command: ["zing-worker-support", "--worker-id", "BBB", "--port", "8764"]
 
 volumes:
   rabbitmq_data:

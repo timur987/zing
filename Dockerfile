@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Этап 1: Сборка зависимостей
-FROM ghcr.io/astral-sh/uv:0.13.13-python3.13-bookworm-slim AS builder
+FROM ghcr.io/astral-sh/uv:0.13.13-python3.13-trixie-slim AS builder
 
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -21,7 +21,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
 
 # Этап 2: Финальный образ без uv и кэша сборки
-FROM python:3.13-slim-bookworm
+FROM python:3.13-slim-trixie
 
 # Создаем непривилегированного пользователя для безопасности
 RUN groupadd --gid 1000 appuser && \
