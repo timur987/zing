@@ -1,3 +1,6 @@
+import logging
+from pathlib import Path
+
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -19,6 +22,9 @@ class Settings(BaseSettings):
     backend_port: int = 8765
     backend_customer_path: str = "/customer"
     backend_support_path: str = "/support"
+
+    log_dir: Path = Path(__file__).resolve().parent.parent.parent / "logs"
+    logger_level: int = logging.INFO
 
     model_config = SettingsConfigDict(env_file=".env", env_prefix="ZING_")
 

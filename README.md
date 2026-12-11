@@ -14,6 +14,11 @@ Install pre-commit hook:
 uv run pre-commit install
 ```
 
+Cleaning linter found issues:
+```bash
+uv run pre-commit run --all-files
+```
+
 Production implies having workers to be launched in containers, so the default port number is `8765`.
 On the other hand, locally the same port number causes a collision. The command line option `--port`
 helps to solve this, but we need to keep in mind that ports to worker/CLI of the same role should be matched,

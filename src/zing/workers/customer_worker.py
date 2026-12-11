@@ -11,6 +11,8 @@ from zing.workers.base_worker import BaseWorker
 
 
 class CustomerWorker(BaseWorker):
+    log_name: str = "customer"
+
     def __init__(self, *, broker: BaseBroker, settings: Settings, worker_id: str):
         super().__init__(broker=broker, settings=settings, worker_id=worker_id)
         self._sessions: dict[str, SessionState] = {}
@@ -31,7 +33,6 @@ class CustomerWorker(BaseWorker):
             try:
                 while True:
                     received = await ws.receive_text()
-                    print(f"received message: {received}")  # TODO: Remove
 
                     raw = json.loads(received)
                     raw["customer_session_id"] = customer_session_id
@@ -51,11 +52,12 @@ class CustomerWorker(BaseWorker):
                         routing_key=routing_key,
                     )
             except WebSocketDisconnect as exc:
-                print(
-                    f"Session {customer_session_id} disconnected ({exc})"
-                )  # TODO: Remove
+                self.logger.info(
+                    "Session %s disconnected (%s)",
+                    customer_session_id,
+                    exc,
+                )
             finally:
-                print("Disconnected")  # TODO: Remove
                 await self._break_session(customer_session_id)
 
         @self.app.get("/health")
@@ -108,3 +110,10 @@ class CustomerWorker(BaseWorker):
             queue_name=self.consumer_queue,
             routing_key=f"customer.{customer_session_id}",
         )
+
+        self.logger.info("Session %s is wiped", customer_session_id)
+
+    async def _drop_customer(
+        self, support_session_id: str, customer_session_id: str
+    ) -> None:
+        pass  # TODO: Figure out whether it's applicable

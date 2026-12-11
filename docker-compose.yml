@@ -20,8 +20,8 @@ services:
     ports: ["8080:80"]
     volumes: ["./config/nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro"]
     depends_on:
-      customer_worker: { condition: service_started }
-      support_worker: { condition: service_started }
+      customer_worker: { condition: service_healthy }
+      support_worker: { condition: service_healthy }
 
   customer_worker:
     image: zing-worker:dev
@@ -33,9 +33,20 @@ services:
         condition: service_healthy
     environment:
       ZING_BACKEND_HOST: 0.0.0.0
-    volumes: ["./src:/app/src"]
+      ZING_RABBITMQ_HOST: rabbitmq
+      ZING_RABBITMQ_WORKER_USERNAME: zing-admin
+      ZING_RABBITMQ_WORKER_PASSWORD: zing-password
+    volumes:
+      - "./src:/app/src"
+      - "./logs:/app/logs"
     expose: ["8765"]
-    command: ["zing-worker-client"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    command: ["zing-worker-customer", "--worker-id", "AAA"]
 
   support_worker:
     image: zing-worker:dev
@@ -47,9 +58,20 @@ services:
         condition: service_healthy
     environment:
       ZING_BACKEND_HOST: 0.0.0.0
-    volumes: ["./src:/app/src"]
+      ZING_RABBITMQ_HOST: rabbitmq
+      ZING_RABBITMQ_WORKER_USERNAME: zing-admin
+      ZING_RABBITMQ_WORKER_PASSWORD: zing-password
+    volumes:
+      - "./src:/app/src"
+      - "./logs:/app/logs"
     expose: ["8765"]
-    command: ["zing-worker-support"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    command: ["zing-worker-support", "--worker-id", "BBB"]
 
 volumes:
   rabbitmq_data:

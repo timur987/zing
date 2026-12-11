@@ -10,6 +10,8 @@ from zing.workers.base_worker import BaseWorker
 
 
 class SupportWorker(BaseWorker):
+    log_name: str = "support"
+
     def __init__(self, *, broker: BaseBroker, settings: Settings, worker_id: str):
         super().__init__(broker=broker, settings=settings, worker_id=worker_id)
         # Every support websocket can manage more than one customer
@@ -44,18 +46,17 @@ class SupportWorker(BaseWorker):
                             routing_key=f"support.{customer_session_id}",
                         )
 
-                    print(f"received message: {message}")  # TODO: Remove
-
                     await self.publish(
                         message=message,
                         routing_key=f"customer.{message.customer_session_id}",
                     )
             except WebSocketDisconnect as exc:
-                print(
-                    f"Session {support_session_id} disconnected ({exc})"
-                )  # TODO: Remove
+                self.logger.info(
+                    "Session %s disconnected (%s)",
+                    support_session_id,
+                    exc,
+                )
             finally:
-                print("Disconnected")  # TODO: Remove
                 await self._break_support_session(support_session_id)
 
         @self.app.get("/health")
@@ -104,6 +105,8 @@ class SupportWorker(BaseWorker):
         if not self._active_connections:
             await self._stop_newcomers_consumption()
 
+        self.logger.info("Session %s is wiped", session_id)
+
     async def _start_consuming_newcomers_queue(self) -> None:
         if self._newcomers_consumption:
             return
@@ -127,3 +130,14 @@ class SupportWorker(BaseWorker):
             await self._safe_send(
                 session_id=session_id, payload=message.model_dump_json()
             )
+
+    async def _drop_customer(
+        self, support_session_id: str, customer_session_id: str
+    ) -> None:
+        self._support_sessions.get(support_session_id, set()).discard(
+            customer_session_id
+        )
+        await self.broker.unbind_queue(
+            queue_name=self.consumer_queue,
+            routing_key=f"support.{customer_session_id}",
+        )
