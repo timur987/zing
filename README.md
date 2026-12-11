@@ -14,6 +14,8 @@ Install pre-commit hook:
 uv run pre-commit install
 ```
 
+Don't forget to create a new RabbitMQ user via management UI (http://127.0.0.1:15672) and use that username and password in `.env`. See .env.example for more details.
+
 Cleaning linter found issues:
 ```bash
 uv run pre-commit run --all-files

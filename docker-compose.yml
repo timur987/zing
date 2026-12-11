@@ -14,6 +14,9 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    environment:
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_ADMIN_USERNAME}
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_ADMIN_PASSWORD}
 
   nginx:
     image: nginx:1.31.10
@@ -34,8 +37,8 @@ services:
     environment:
       ZING_BACKEND_HOST: 0.0.0.0
       ZING_RABBITMQ_HOST: rabbitmq
-      ZING_RABBITMQ_WORKER_USERNAME: zing-admin
-      ZING_RABBITMQ_WORKER_PASSWORD: zing-password
+      ZING_RABBITMQ_WORKER_USERNAME: ${ZING_RABBITMQ_WORKER_USERNAME}
+      ZING_RABBITMQ_WORKER_PASSWORD: ${ZING_RABBITMQ_WORKER_PASSWORD}
     volumes:
       - "./src:/app/src"
       - "./logs:/app/logs"
@@ -60,8 +63,8 @@ services:
     environment:
       ZING_BACKEND_HOST: 0.0.0.0
       ZING_RABBITMQ_HOST: rabbitmq
-      ZING_RABBITMQ_WORKER_USERNAME: zing-admin
-      ZING_RABBITMQ_WORKER_PASSWORD: zing-password
+      ZING_RABBITMQ_WORKER_USERNAME: ${ZING_RABBITMQ_WORKER_USERNAME}
+      ZING_RABBITMQ_WORKER_PASSWORD: ${ZING_RABBITMQ_WORKER_PASSWORD}
     volumes:
       - "./src:/app/src"
       - "./logs:/app/logs"
