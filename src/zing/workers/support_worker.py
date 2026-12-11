@@ -21,7 +21,7 @@ class SupportWorker(BaseWorker):
         @self.app.websocket("/ws/support")
         async def websockets_customer_endpoint(ws: WebSocket):
             await ws.accept()
-            support_session_id = str(uuid.uuid4())[:12]
+            support_session_id = str(uuid.uuid4()).replace("-", "")[:12]
             self._active_connections[support_session_id] = ws
             self._support_sessions[support_session_id] = set()
 

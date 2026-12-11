@@ -19,7 +19,7 @@ class CustomerWorker(BaseWorker):
         @self.app.websocket("/ws/customer")
         async def websockets_customer_endpoint(ws: WebSocket):
             await ws.accept()
-            customer_session_id = str(uuid.uuid4())[:10]
+            customer_session_id = str(uuid.uuid4()).replace("-", "")[:10]
 
             # Bind queue
             self._active_connections[customer_session_id] = ws
